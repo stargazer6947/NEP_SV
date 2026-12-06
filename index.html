@@ -739,4 +739,134 @@
           <div class="meeting-details">
             Reminder: Please bring your Barangay ID for attendance registration at the Purok Bato Covered Court.
           </div>
+
+          
+      // 2. Filter & Sort Announcements Grid (Pinned items stay top)
+      const container = document.getElementById('announcementsContainer');
+      const filtered = announcements.filter(item => currentFilter === 'ALL' || item.category === currentFilter);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="no-announcements">No announcements under this category.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const isPinned = item.id === pinnedId;
+        return `
+          <div class="card ${isPinned ? 'is-pinned' : ''}">
+            <div>
+              <div class="card-top-bar">
+                <span class="card-category cat-${item.category}">${item.category}</span>
+                ${isPinned ? '<span class="pinned-tag">📌 PINNED</span>' : ''}
+              </div>
+              <div class="card-title">${item.title}</div>
+              <div class="card-date">📅 ${item.date}</div>
+              <div class="card-details">${item.details}</div>
+            </div>
+            <div class="card-controls">
+              <button class="btn-pin" onclick="togglePin(${item.id})">${isPinned ? 'Unpin' : '📌 Pin to Main'}</button>
+              <button class="btn-delete" onclick="deleteAnnouncement(${item.id})">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('app').classList.toggle('is-leader', isLeaderMode);
+    }
+
+    // Toggle Pin / Featured Announcement
+    function togglePin(id) {
+      if (pinnedId === id) {
+        pinnedId = null; // Unpin if already pinned
+      } else {
+        pinnedId = id; // Set as main featured
+      }
+      localStorage.setItem('nep_sv_pinned_id', JSON.stringify(pinnedId));
+      render();
+    }
+
+    // Filter Switcher
+    function setFilter(cat, btn) {
+      currentFilter = cat;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    }
+
+    // Modal Controls
+    function openModal(id) { document.getElementById(id).classList.add('active'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+    function openLoginModal() {
+      if (isLeaderMode) {
+        openAddModal();
+      } else {
+        openModal('loginModal');
+      }
+    }
+
+    function openAddModal() {
+      openModal('addModal');
+    }
+
+    // Admin Auth Logic
+    function submitLogin() {
+      const pin = document.getElementById('pinInput').value;
+      if (pin === '09709279244') {
+        isLeaderMode = true;
+        document.getElementById('leaderBar').classList.add('active');
+        document.getElementById('leaderToggleBtn').textContent = '+ ADD';
+        closeModal('loginModal');
+        document.getElementById('pinInput').value = '';
+        render();
+      } else {
+        alert('Incorrect PIN. Please try again.');
+      }
+    }
+
+    function logoutLeader() {
+      isLeaderMode = false;
+      document.getElementById('leaderBar').classList.remove('active');
+      document.getElementById('leaderToggleBtn').textContent = 'ADMIN';
+      render();
+    }
+
+    // Add & Delete CRUD
+    function submitAnnouncement() {
+      const title = document.getElementById('addTitle').value;
+      const category = document.getElementById('addCategory').value;
+      const date = document.getElementById('addDate').value;
+      const details = document.getElementById('addDetails').value;
+
+      if (!title || !date || !details) {
+        alert('Please complete all fields.');
+        return;
+      }
+
+      const newItem = { id: Date.now(), title, category, date, details };
+      announcements.unshift(newItem);
+      localStorage.setItem('nep_sv_items', JSON.stringify(announcements));
       
+      closeModal('addModal');
+      document.getElementById('addTitle').value = '';
+      document.getElementById('addDetails').value = '';
+      render();
+    }
+
+    function deleteAnnouncement(id) {
+      if (confirm('Delete this announcement?')) {
+        if (pinnedId === id) {
+          pinnedId = null;
+          localStorage.setItem('nep_sv_pinned_id', JSON.stringify(null));
+        }
+        announcements = announcements.filter(item => item.id !== id);
+        localStorage.setItem('nep_sv_items', JSON.stringify(announcements));
+        render();
+      }
+    }
+
+    // Initialize layout on load
+    render();
+  </script>
+</body>
+</html>
